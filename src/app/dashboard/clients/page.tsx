@@ -29,6 +29,7 @@ export default function ClientsPage() {
   const [selected, setSelected] = useState<any>(null)
   const [form, setForm] = useState({ name: "", email: "", phone: "", address: "", notes: "" })
   const [error, setError] = useState("")
+  const [message, setMessage] = useState("")
 
   const loadClients = async () => {
     try {
@@ -68,6 +69,16 @@ export default function ClientsPage() {
       await loadClients()
     } catch (err: any) {
       setError(err?.response?.data?.error || "Unable to save client.")
+    }
+  }
+
+  const copyNudgeLink = async (clientId: number) => {
+    try {
+      const res = await api.post(buildBackendUrl(`/finance/api/dashboard/clients/${clientId}/nudge-link/`))
+      await navigator.clipboard.writeText(res.data.url)
+      setMessage("Nudge link copied to clipboard.")
+    } catch (err: any) {
+      alert(err?.response?.data?.error || "Unable to build nudge link.")
     }
   }
 
@@ -117,13 +128,25 @@ export default function ClientsPage() {
           </CardContent>
         </Card>
 
+        {message ? <p className="rounded-xl bg-[#00d37f]/15 p-3 text-sm">{message}</p> : null}
+
         {selected ? (
           <Card className="rounded-3xl">
-            <CardHeader>
-              <CardTitle>{selected.client.name}</CardTitle>
-              <CardDescription>
-                {formatCurrency(selected.client.total_invoiced)} invoiced · {formatCurrency(selected.client.total_paid)} paid · {formatCurrency(selected.client.outstanding_balance)} outstanding
-              </CardDescription>
+            <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <CardTitle>{selected.client.name}</CardTitle>
+                <CardDescription>
+                  {formatCurrency(selected.client.total_invoiced)} invoiced · {formatCurrency(selected.client.total_paid)} paid · {formatCurrency(selected.client.outstanding_balance)} outstanding
+                </CardDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!selected.client.phone}
+                onClick={() => copyNudgeLink(selected.client.id)}
+              >
+                Copy nudge link
+              </Button>
             </CardHeader>
             <CardContent className="grid gap-5">
               {["quotes", "invoices", "receipts", "payments"].map((key) => (

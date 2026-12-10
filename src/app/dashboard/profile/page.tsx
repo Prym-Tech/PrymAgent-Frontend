@@ -5,6 +5,7 @@ import api from "@/lib/api"
 import { buildBackendUrl } from "@/lib/urls"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
@@ -23,6 +24,7 @@ const initialProfile = {
   terms_and_conditions: "",
   signature_text: "",
   logo_url: "",
+  weekly_digest_enabled: true,
 }
 
 export default function ProfilePage() {
@@ -139,6 +141,16 @@ export default function ProfilePage() {
         <CardContent className="grid gap-4">
           <Field label="Payment terms / notes" value={profile.terms_and_conditions || ""} onChange={(value) => updateField("terms_and_conditions", value)} />
           <Field label="Signature or stamp text" value={profile.signature_text || ""} onChange={(value) => updateField("signature_text", value)} />
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="weekly-digest"
+              checked={profile.weekly_digest_enabled}
+              onCheckedChange={(checked) => setProfile({ ...profile, weekly_digest_enabled: checked === true })}
+            />
+            <Label htmlFor="weekly-digest" className="font-normal">
+              Send me a weekly email digest of invoices and payments
+            </Label>
+          </div>
           <Button onClick={save} disabled={saving}>{saving ? "Saving..." : "Save profile"}</Button>
         </CardContent>
       </Card>

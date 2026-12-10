@@ -15,6 +15,7 @@ interface DocumentRow {
   id: number
   number: string
   client_name: string
+  client_email?: string | null
   amount: number
   amount_paid?: number
   balance_due?: number
@@ -25,6 +26,20 @@ interface DocumentRow {
   has_pdf?: boolean
   pdf_url: string | null
   payment_page_url?: string | null
+  reminder_status?: string
+  reminder_count?: number
+  last_reminder_sent_at?: string | null
+  promised_payment_date?: string | null
+  reminders_stopped_by_client?: boolean
+  has_client_phone?: boolean
+}
+
+const REMINDER_LABELS: Record<string, string> = {
+  NOT_STARTED: "Reminders: not started",
+  ACTIVE: "Reminders: active",
+  PAUSED_PROMISE: "Reminders: paused",
+  STOPPED: "Reminders: stopped by client",
+  COMPLETED: "Reminders: completed",
 }
 
 export default function DocumentsPage() {
@@ -33,6 +48,7 @@ export default function DocumentsPage() {
   const [status, setStatus] = useState("")
   const [rows, setRows] = useState<DocumentRow[]>([])
   const [error, setError] = useState("")
+  const [message, setMessage] = useState("")
   const [loading, setLoading] = useState(false)
 
   const loadDocuments = async () => {
@@ -82,6 +98,54 @@ export default function DocumentsPage() {
     }
   }
 
+  const enableReminders = async (doc: DocumentRow) => {
+    let clientEmail: string | undefined
+    if (!doc.client_email) {
+      const entered = window.prompt(`What's ${doc.client_name || "the client"}'s email? Needed to send payment reminders.`)
+      if (!entered) return
+      clientEmail = entered
+    }
+    try {
+      await api.post(buildBackendUrl(`/finance/api/dashboard/invoices/${doc.number}/reminders/enable/`), {
+        client_email: clientEmail,
+      })
+      setMessage("Reminders enabled for this invoice.")
+      await loadDocuments()
+    } catch (err: any) {
+      alert(err?.response?.data?.error || "Unable to enable reminders.")
+    }
+  }
+
+  const sendReminderNow = async (doc: DocumentRow) => {
+    try {
+      await api.post(buildBackendUrl(`/finance/api/dashboard/invoices/${doc.number}/reminders/send-now/`))
+      setMessage("Reminder email sent.")
+      await loadDocuments()
+    } catch (err: any) {
+      alert(err?.response?.data?.error || "Unable to send reminder.")
+    }
+  }
+
+  const stopReminders = async (doc: DocumentRow) => {
+    try {
+      await api.post(buildBackendUrl(`/finance/api/dashboard/invoices/${doc.number}/reminders/stop/`))
+      setMessage("Reminders stopped for this invoice.")
+      await loadDocuments()
+    } catch (err: any) {
+      alert(err?.response?.data?.error || "Unable to stop reminders.")
+    }
+  }
+
+  const copyInvoiceNudgeLink = async (doc: DocumentRow) => {
+    try {
+      const res = await api.post(buildBackendUrl(`/finance/api/dashboard/invoices/${doc.number}/nudge-link/`))
+      await navigator.clipboard.writeText(res.data.url)
+      setMessage("Nudge link copied to clipboard.")
+    } catch (err: any) {
+      alert(err?.response?.data?.error || "Unable to build nudge link.")
+    }
+  }
+
   const downloadUrl = (doc: DocumentRow) =>
     buildBackendUrl(`/finance/api/dashboard/documents/${doc.type}/${doc.number}/download/`)
 
@@ -110,6 +174,7 @@ export default function DocumentsPage() {
         ))}
       </div>
 
+      {message ? <p className="rounded-xl bg-[#00d37f]/15 p-3 text-sm">{message}</p> : null}
       {error ? <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
 
       <div className="grid gap-4">
@@ -120,7 +185,17 @@ export default function DocumentsPage() {
                 <CardTitle className="text-xl">{doc.type} {doc.number}</CardTitle>
                 <CardDescription>{doc.client_name || "No client"} · {formatDate(doc.issue_date)}</CardDescription>
               </div>
-              <span className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-bold">{doc.status}</span>
+              <div className="flex flex-wrap gap-2">
+                <span className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-bold">{doc.status}</span>
+                {doc.type === "INVOICE" && doc.reminder_status ? (
+                  <span className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-bold">
+                    {REMINDER_LABELS[doc.reminder_status] || doc.reminder_status}
+                    {doc.reminder_status === "PAUSED_PROMISE" && doc.promised_payment_date
+                      ? ` (${formatDate(doc.promised_payment_date)})`
+                      : null}
+                  </span>
+                ) : null}
+              </div>
             </CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
               <div className="grid gap-2 text-sm sm:grid-cols-3">
@@ -143,6 +218,18 @@ export default function DocumentsPage() {
                     <a href={whatsappLink(`Generate receipt for invoice ${doc.number}`)} target="_blank" rel="noreferrer">
                       <Button size="sm" variant="outline">Receipt</Button>
                     </a>
+                    {doc.reminder_status === "NOT_STARTED" ? (
+                      <Button size="sm" variant="outline" onClick={() => enableReminders(doc)}>Enable reminders</Button>
+                    ) : null}
+                    {doc.reminder_status === "ACTIVE" || doc.reminder_status === "PAUSED_PROMISE" || doc.reminder_status === "COMPLETED" ? (
+                      <Button size="sm" variant="outline" onClick={() => sendReminderNow(doc)}>Send reminder now</Button>
+                    ) : null}
+                    {doc.reminder_status === "ACTIVE" || doc.reminder_status === "PAUSED_PROMISE" ? (
+                      <Button size="sm" variant="outline" onClick={() => stopReminders(doc)}>Stop reminders</Button>
+                    ) : null}
+                    {doc.has_client_phone ? (
+                      <Button size="sm" variant="outline" onClick={() => copyInvoiceNudgeLink(doc)}>Copy nudge link</Button>
+                    ) : null}
                   </>
                 ) : null}
               </div>
