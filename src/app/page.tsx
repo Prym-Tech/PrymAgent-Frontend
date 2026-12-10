@@ -29,6 +29,13 @@ const WHATSAPP_NUMBER = "2349032879124"
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=Hi!%20I%27d%20like%20to%20get%20started%20with%20PrymAgent`
 const DASHBOARD_URL = "/login"
 const DEMO_VIDEO_URL = "https://www.youtube.com/embed/IjBJ_sn0bCQ?autoplay=1"
+
+// PrymAgent Flow (the "For Teams & Companies" track) is not currently part
+// of the offering - set this back to true to reinstate it. All the
+// Teams/Flow UI, copy, and data below is still here, just gated off by this
+// one flag, so nothing needs to be re-added by hand later.
+const TEAMS_FLOW_ENABLED = false
+
 type Mode = "providers" | "teams"
 type ChatDemoMessage = {
   from: "user" | "agent"
@@ -186,6 +193,17 @@ function getTemplateSetupPrice(config: LandingConfig | null) {
   return `${formatMoney(template?.min_price ?? 5000, getCurrency(config))}-${formatMoney(template?.max_price ?? 20000, getCurrency(config))}`
 }
 
+// These FAQs are exclusively about PrymAgent Flow (teams/companies) and are
+// hidden while TEAMS_FLOW_ENABLED is false - the objects stay in the `faqs`
+// array below, just filtered out of what renders, so re-enabling the flag
+// brings them back automatically.
+const FLOW_ONLY_FAQ_QUESTIONS = new Set([
+  "What is PrymAgent Flow?",
+  "Can my company choose only the workflow it needs?",
+  "Does PrymAgent support approval workflows?",
+  "How much does PrymAgent Flow cost for teams?",
+])
+
 function getFaqs(config: LandingConfig | null) {
   const bundles = getCreditBundleRows(config)
     .map(([label, price]) => `${label} for ${price}`)
@@ -194,7 +212,11 @@ function getFaqs(config: LandingConfig | null) {
   const invoiceCost = getActionPricingRows(config).find(([label]) => label.toLowerCase().includes("invoice"))?.[1]
   const receiptCost = getActionPricingRows(config).find(([label]) => label.toLowerCase().includes("receipt"))?.[1]
 
-  return faqs.map((faq) => {
+  const visibleFaqs = TEAMS_FLOW_ENABLED
+    ? faqs
+    : faqs.filter((faq) => !FLOW_ONLY_FAQ_QUESTIONS.has(faq.question))
+
+  return visibleFaqs.map((faq) => {
     if (faq.question === "How much does PrymAgent Solo cost?") {
       return {
         ...faq,
@@ -208,10 +230,12 @@ function getFaqs(config: LandingConfig | null) {
     if (faq.question === "Is there a free trial?") {
       return {
         ...faq,
-        answer: [
-          `For service providers, the current trial rule is: ${getFreeTrialCopy(config)}`,
-          "For teams, setup depends on the workflow required. A demo or guided setup can be provided before activation.",
-        ],
+        answer: TEAMS_FLOW_ENABLED
+          ? [
+              `For service providers, the current trial rule is: ${getFreeTrialCopy(config)}`,
+              "For teams, setup depends on the workflow required. A demo or guided setup can be provided before activation.",
+            ]
+          : [`Yes. ${getFreeTrialCopy(config)}`],
       }
     }
 
@@ -224,9 +248,10 @@ const providerCanDo = [
   "Generate branded invoices",
   "Add bank details or payment links",
   "Track who has paid",
+  "Chase late payments automatically by email",
   "Generate receipts",
   "Keep client records",
-  "See simple earnings summaries",
+  "Get a weekly earnings summary by email",
 ]
 
 const providerChatScenarios: ProviderChatScenario[] = [
@@ -321,6 +346,15 @@ const providerFeatures = [
     accent: "bg-[#f4f0e8]",
   },
   {
+    icon: Clock3,
+    asset: "whatsapp",
+    title: "Chase late payments automatically",
+    copy:
+      "Turn on reminders for an invoice and PrymAgent emails your client in your name if they haven't paid by the due date — with a one-tap way for them to promise a date or stop the reminders. You approve it once from WhatsApp; PrymAgent handles the follow-up.",
+    example: "Turn on reminders for INV-0042.",
+    accent: "bg-[#e7eef2]",
+  },
+  {
     icon: UsersRound,
     asset: "client",
     title: "Keep client records",
@@ -360,6 +394,10 @@ const providerBestFor = [
   "independent professionals",
 ]
 
+// --- PrymAgent Flow (teams/companies) data ---------------------------------
+// Disabled via TEAMS_FLOW_ENABLED above - not currently offered. Everything
+// from here down to TeamsContent() is kept as-is for easy reinstatement,
+// not deleted.
 const teamCapabilities = [
   "quotations",
   "invoices",
@@ -560,8 +598,7 @@ const faqs = [
   {
     question: "Who is PrymAgent for?",
     answer: [
-      "PrymAgent is built for service providers like freelancers, consultants, creatives, vendors, tutors, photographers, developers, and independent professionals.",
-      "It is also built for teams and companies like agencies, schools, clinics, law firms, logistics companies, construction suppliers, real estate firms, and businesses that manage billing across multiple people.",
+      "PrymAgent is built for service providers like freelancers, consultants, creatives, vendors, tutors, photographers, developers, and independent professionals who bill clients and want to get paid faster.",
     ],
   },
   {
@@ -575,7 +612,7 @@ const faqs = [
     question: "Can I use PrymAgent on WhatsApp?",
     answer: [
       "Yes. PrymAgent is designed to work through WhatsApp for simple actions like creating quotes, generating invoices, checking payment status, and asking for summaries.",
-      "For teams, some setup and records may also be managed through a simple web view.",
+      "You can also review documents, clients, and billing details from the PrymAgent web dashboard whenever you want a wider view.",
     ],
   },
   {
@@ -588,15 +625,14 @@ const faqs = [
   {
     question: "How does PrymAgent use AI?",
     answer: [
-      "PrymAgent uses AI to understand simple billing requests, generate quotes and invoices, extract details from documents, summarize payment records, and help teams reduce manual admin work.",
+      "PrymAgent uses AI to understand simple billing requests, generate quotes and invoices, extract details from documents, summarize payment records, and reduce manual admin work.",
       "For sensitive business actions like approvals, sending invoices, and confirming payments, humans remain in control.",
     ],
   },
   {
     question: "Does the AI send invoices or approve payments automatically?",
     answer: [
-      "Only if your workflow allows it.",
-      "For individuals, PrymAgent generates the document and you decide when to send it. For teams, PrymAgent can draft, route, and prepare documents, but approvals and final actions can be controlled by the right staff members.",
+      "No. PrymAgent drafts the quote, invoice, or receipt and always asks you to confirm before it generates anything or reaches your client. You can also correct any detail before approving.",
     ],
   },
   {
@@ -616,8 +652,15 @@ const faqs = [
   {
     question: "Does PrymAgent track payments automatically?",
     answer: [
-      "For service providers, payment tracking can be done manually by marking an invoice as paid, unpaid, part-paid, or overdue.",
-      "For teams, payment integration can be added to support Paystack confirmation and payment reference matching.",
+      "Invoices paid through your Paystack payment link are confirmed and marked paid automatically.",
+      "You can also mark an invoice as paid, unpaid, part-paid, or overdue manually at any time.",
+    ],
+  },
+  {
+    question: "Does PrymAgent follow up with clients for me?",
+    answer: [
+      "Yes. For any invoice you turn reminders on for, PrymAgent emails the client automatically if they haven't paid by the due date — written in your name, with a link for them to promise a payment date or stop the reminders at any time. You approve the reminder sequence once per invoice from WhatsApp before it starts.",
+      "You'll also get a short email summary every Monday morning showing what's been paid, what's still outstanding, and what's coming due — and you can generate a one-tap WhatsApp link to nudge any client yourself, sent from your own number.",
     ],
   },
   {
@@ -651,14 +694,13 @@ const faqs = [
     question: "Does PrymAgent handle tax or FIRS e-invoicing?",
     answer: [
       "PrymAgent can support structured invoice data, VAT/TIN fields, tax invoice exports, and compliance-ready records.",
-      "Direct FIRS/NRS submission is on our roadmap. For now, PrymAgent helps your team keep the structured billing records needed to move faster when those integrations are ready.",
+      "Direct FIRS/NRS submission is on our roadmap. For now, PrymAgent helps you keep the structured billing records needed to move faster when those integrations are ready.",
     ],
   },
   {
     question: "Is there a free trial?",
     answer: [
-      "For service providers, your first complete billing workflow is free: one quote, one invoice, one receipt, one client record, and payment status tracking.",
-      "For teams, setup depends on the workflow required. A demo or guided setup can be provided before activation.",
+      "Yes. Your first complete billing workflow is free: one quote, one invoice, one receipt, one client record, and payment status tracking.",
     ],
   },
   {
@@ -685,8 +727,7 @@ const faqs = [
     {
       question: "How do I get started?",
       answer: [
-        "Service providers can start directly on WhatsApp.",
-        "PrymAgent Flow for teams is coming soon. The current release is focused on PrymAgent Solo for independent service providers.",
+        "Just start chatting on WhatsApp — say something like \"Create an invoice for Ada, 50k for logo design\" and PrymAgent takes it from there.",
       ],
     },
 ]
@@ -697,7 +738,7 @@ export default function Home() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [activeMode, setActiveMode] = useState<Mode>("providers")
   const [landingConfig, setLandingConfig] = useState<LandingConfig | null>(null)
-  const isTeams = activeMode === "teams"
+  const isTeams = TEAMS_FLOW_ENABLED && activeMode === "teams"
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 24)
@@ -775,15 +816,17 @@ export default function Home() {
               >
                 For Individuals
               </a>
-              <a
-                href="#top"
-                onClick={() => setActiveMode("teams")}
-                className={`rounded-full px-5 py-2.5 transition ${
-                  activeMode === "teams" ? "bg-white shadow-sm" : "hover:bg-white"
-                }`}
-              >
-                For Teams
-              </a>
+              {TEAMS_FLOW_ENABLED && (
+                <a
+                  href="#top"
+                  onClick={() => setActiveMode("teams")}
+                  className={`rounded-full px-5 py-2.5 transition ${
+                    activeMode === "teams" ? "bg-white shadow-sm" : "hover:bg-white"
+                  }`}
+                >
+                  For Teams
+                </a>
+              )}
               <a href="#features" className="rounded-full px-5 py-2.5 transition hover:bg-white">
                 Features
               </a>
@@ -864,16 +907,18 @@ export default function Home() {
                 >
                   For Individuals
                 </a>
-                <a
-                  href="#top"
-                  onClick={() => {
-                    setActiveMode("teams")
-                    setIsMenuOpen(false)
-                  }}
-                  className="rounded-[20px] bg-[#f8f8f8] px-5 py-4"
-                >
-                  For Teams & Companies
-                </a>
+                {TEAMS_FLOW_ENABLED && (
+                  <a
+                    href="#top"
+                    onClick={() => {
+                      setActiveMode("teams")
+                      setIsMenuOpen(false)
+                    }}
+                    className="rounded-[20px] bg-[#f8f8f8] px-5 py-4"
+                  >
+                    For Teams & Companies
+                  </a>
+                )}
                 {["features", "pricing", "faq"].map((item) => (
                   <a
                     key={item}
@@ -960,28 +1005,31 @@ export default function Home() {
               </h1>
 
               <p className="mx-auto mt-6 max-w-4xl text-base leading-7 text-white/78 sm:text-xl sm:leading-8">
-                Create quotes, invoices, receipts, track payments, and manage billing workflows from WhatsApp and web — whether you work alone or with a team.
+                Create quotes, invoices, and receipts, track payments, and get paid faster with automatic
+                reminders — all from one WhatsApp conversation.
               </p>
 
-              <div className="mx-auto mt-7 max-w-3xl rounded-[26px] bg-[#f7faf0] p-2 text-left shadow-2xl shadow-black/30">
-                <p className="px-3 pb-2 pt-1 text-center text-xs font-black text-[#7f8c82]">
-                  Choose the category that best fits you.
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                <ModeTab
-                  title="For Service Providers"
-                  subtitle="AI finance assistant for client billing."
-                  active={activeMode === "providers"}
-                  onClick={() => setActiveMode("providers")}
-                />
-                <ModeTab
-                  title="For Teams & Companies"
-                  subtitle="AI billing workflows for your company."
-                  active={activeMode === "teams"}
-                  onClick={() => setActiveMode("teams")}
-                />
+              {TEAMS_FLOW_ENABLED && (
+                <div className="mx-auto mt-7 max-w-3xl rounded-[26px] bg-[#f7faf0] p-2 text-left shadow-2xl shadow-black/30">
+                  <p className="px-3 pb-2 pt-1 text-center text-xs font-black text-[#7f8c82]">
+                    Choose the category that best fits you.
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                  <ModeTab
+                    title="For Service Providers"
+                    subtitle="AI finance assistant for client billing."
+                    active={activeMode === "providers"}
+                    onClick={() => setActiveMode("providers")}
+                  />
+                  <ModeTab
+                    title="For Teams & Companies"
+                    subtitle="AI billing workflows for your company."
+                    active={activeMode === "teams"}
+                    onClick={() => setActiveMode("teams")}
+                  />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="mx-auto mt-6 flex max-w-4xl flex-col gap-3 rounded-[28px] bg-white/10 p-2 ring-1 ring-white/12 sm:flex-row">
                 {isTeams ? (
@@ -1419,7 +1467,8 @@ function ProviderContent({ config }: { config: LandingConfig | null }) {
             <p className="mt-6 max-w-xl text-lg leading-8 text-[#5f636d]">
               PrymAgent Solo helps freelancers, consultants, creatives, and independent professionals create
               branded quotes, invoices, and receipts from simple WhatsApp messages while keeping track of clients,
-              payments, and earnings.
+              payments, and earnings — and chasing overdue invoices automatically so you don't have to send
+              awkward follow-up texts.
             </p>
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
               {providerCanDo.map((point) => (
@@ -1592,6 +1641,8 @@ function ProviderContent({ config }: { config: LandingConfig | null }) {
   )
 }
 
+// Only ever rendered when TEAMS_FLOW_ENABLED is true (see isTeams above) -
+// disabled, kept for future reinstatement, not deleted.
 function TeamsContent() {
   return (
     <>
@@ -1858,13 +1909,14 @@ function FinalSection({ setActiveMode }: { setActiveMode: (mode: Mode) => void }
     <section className="mx-auto max-w-[1500px] px-2 pb-2 sm:px-5 sm:pb-5">
       <div className="rounded-[30px] bg-[#101820] px-4 py-12 text-center text-white sm:rounded-[38px] sm:px-8 lg:py-24">
         <div className="mx-auto max-w-5xl">
-          <p className="text-base font-black text-[#b0d226]">One product. Two ways to work.</p>
+          <p className="text-base font-black text-[#b0d226]">Get paid without the chasing.</p>
           <h2 className="mt-4 text-[clamp(2.3rem,10vw,5.6rem)] font-black leading-[0.92]">
-            Build only the billing workflow you need.
+            Create, send, and follow up — all from WhatsApp.
           </h2>
           <p className="mx-auto mt-7 max-w-3xl text-lg leading-8 text-white/72">
-            Use PrymAgent Solo if you are an independent service provider. Use PrymAgent Flow if you manage billing across a team.
-            Either way, PrymAgent helps you create cleaner billing documents, track payments, and keep better records.
+            {TEAMS_FLOW_ENABLED
+              ? "Use PrymAgent Solo if you are an independent service provider. Use PrymAgent Flow if you manage billing across a team. Either way, PrymAgent helps you create cleaner billing documents, track payments, and keep better records."
+              : "PrymAgent helps you create cleaner billing documents, track payments, chase overdue invoices automatically by email, and keep better records — all without leaving WhatsApp."}
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <a
@@ -1885,14 +1937,16 @@ function FinalSection({ setActiveMode }: { setActiveMode: (mode: Mode) => void }
               Log in to dashboard
               <LogIn className="h-5 w-5" />
             </a>
-            <button
-              type="button"
-              onClick={() => setActiveMode("teams")}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-7 py-4 text-base font-black text-white/75"
-            >
-              Flow coming soon
-              <Clock3 className="h-5 w-5" />
-            </button>
+            {TEAMS_FLOW_ENABLED && (
+              <button
+                type="button"
+                onClick={() => setActiveMode("teams")}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-7 py-4 text-base font-black text-white/75"
+              >
+                Flow coming soon
+                <Clock3 className="h-5 w-5" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1915,8 +1969,8 @@ function FaqSection({ config }: { config: LandingConfig | null }) {
               </h2>
             </div>
             <p className="max-w-2xl text-lg leading-8 text-[#5f636d]">
-              Clear answers on WhatsApp use, quotes, invoices, receipts, payment links, team workflows,
-              approvals, pricing, setup, and reporting.
+              Clear answers on WhatsApp use, quotes, invoices, receipts, payment links, automatic
+              reminders, pricing, and setup.
             </p>
           </div>
 
@@ -1965,7 +2019,7 @@ function SiteFooter({ setActiveMode }: { setActiveMode: (mode: Mode) => void }) 
               />
             </div>
             <p className="mt-5 max-w-sm text-base leading-7 text-[#5f636d]">
-              AI-assisted billing, payment tracking, and records made simple for service providers and Nigerian teams.
+              AI-assisted billing, payment tracking, and automatic payment follow-ups made simple for Nigerian service providers.
             </p>
             <p className="mt-5 text-sm font-bold text-[#101820]">A product of Prym Technologies Limited.</p>
           </div>
@@ -1974,7 +2028,9 @@ function SiteFooter({ setActiveMode }: { setActiveMode: (mode: Mode) => void }) 
             title="Product"
             links={[
               { label: "For Service Providers", href: "#top", onClick: () => setActiveMode("providers") },
-              { label: "For Teams & Companies", href: "#top", onClick: () => setActiveMode("teams") },
+              ...(TEAMS_FLOW_ENABLED
+                ? [{ label: "For Teams & Companies", href: "#top", onClick: () => setActiveMode("teams") }]
+                : []),
               { label: "FAQ", href: "#faq" },
             ]}
           />
@@ -2008,13 +2064,15 @@ function SiteFooter({ setActiveMode }: { setActiveMode: (mode: Mode) => void }) 
               >
                 Log in to dashboard
               </a>
-              <button
-                type="button"
-                onClick={() => setActiveMode("teams")}
-                className="rounded-full border border-[#d2d8c7] px-5 py-3 text-center text-sm font-black text-[#5f636d]"
-              >
-                Flow coming soon
-              </button>
+              {TEAMS_FLOW_ENABLED && (
+                <button
+                  type="button"
+                  onClick={() => setActiveMode("teams")}
+                  className="rounded-full border border-[#d2d8c7] px-5 py-3 text-center text-sm font-black text-[#5f636d]"
+                >
+                  Flow coming soon
+                </button>
+              )}
             </div>
           </div>
         </div>
