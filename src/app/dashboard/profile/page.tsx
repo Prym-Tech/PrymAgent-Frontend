@@ -25,6 +25,13 @@ const initialProfile = {
   signature_text: "",
   logo_url: "",
   weekly_digest_enabled: true,
+  invoice_template: "STANDARD",
+}
+
+const INVOICE_TEMPLATE_DESCRIPTIONS = {
+  STANDARD: "Our default layout: colour-accented header, boxed client and payment details.",
+  COMPACT_LEDGER: "A leaner, monochrome, single-band layout for quick, simple invoices.",
+  DETAILED: "Surfaces every detail in full - itemized breakdown, invoice description, and linked quote references.",
 }
 
 export default function ProfilePage() {
@@ -98,6 +105,21 @@ export default function ProfilePage() {
           <Field label="Email" value={profile.business_email || ""} onChange={(value) => updateField("business_email", value)} />
           <Field label="Phone" value={profile.business_phone || profile.display_phone || profile.phone_number || ""} onChange={(value) => updateField("business_phone", value)} />
           <Field label="Brand colour" type="color" value={profile.brand_color || "#b0d226"} onChange={(value) => updateField("brand_color", value)} />
+          <div className="space-y-2 md:col-span-2">
+            <Label>Invoice template</Label>
+            <select
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              value={profile.invoice_template || "STANDARD"}
+              onChange={(event) => updateField("invoice_template", event.target.value)}
+            >
+              <option value="STANDARD">Standard</option>
+              <option value="COMPACT_LEDGER">Compact Ledger</option>
+              <option value="DETAILED">Detailed Breakdown</option>
+            </select>
+            <p className="text-xs text-muted-foreground">
+              {INVOICE_TEMPLATE_DESCRIPTIONS[profile.invoice_template as keyof typeof INVOICE_TEMPLATE_DESCRIPTIONS] || INVOICE_TEMPLATE_DESCRIPTIONS.STANDARD}
+            </p>
+          </div>
           <div className="space-y-2 md:col-span-2">
             <Label>Address</Label>
             <Input value={profile.business_address || ""} onChange={(event) => updateField("business_address", event.target.value)} />
