@@ -26,7 +26,9 @@ import {
 import { buildApiUrl } from "@/lib/urls"
 
 const WHATSAPP_NUMBER = "2349032879124"
-const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=Hi!%20I%27d%20like%20to%20get%20started%20with%20PrymAgent`
+// No pre-filled text deliberately - a pre-filled wa.me link dismisses
+// WhatsApp's ice breaker prompts, which new visitors should see.
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`
 const DASHBOARD_URL = "/login"
 const DEMO_VIDEO_URL = "https://www.youtube.com/embed/IjBJ_sn0bCQ?autoplay=1"
 
