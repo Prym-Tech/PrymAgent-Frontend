@@ -36,7 +36,7 @@ const DEMO_VIDEO_URL = "https://www.youtube.com/embed/IjBJ_sn0bCQ?autoplay=1"
 // of the offering - set this back to true to reinstate it. All the
 // Teams/Flow UI, copy, and data below is still here, just gated off by this
 // one flag, so nothing needs to be re-added by hand later.
-const TEAMS_FLOW_ENABLED = false
+const TEAMS_FLOW_ENABLED = true
 
 type Mode = "providers" | "teams"
 type ChatDemoMessage = {
