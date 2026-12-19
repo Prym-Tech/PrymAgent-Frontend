@@ -28,11 +28,26 @@ const initialProfile = {
   invoice_template: "STANDARD",
 }
 
-const INVOICE_TEMPLATE_DESCRIPTIONS = {
-  STANDARD: "Our default layout: colour-accented header, boxed client and payment details.",
-  COMPACT_LEDGER: "A leaner, monochrome, single-band layout for quick, simple invoices.",
-  DETAILED: "Surfaces every detail in full - itemized breakdown, invoice description, and linked quote references.",
-}
+const INVOICE_TEMPLATE_OPTIONS = [
+  {
+    value: "STANDARD",
+    label: "Standard",
+    description: "Colour-accented header, boxed client and payment details.",
+    image: "/invoice-templates/standard.png",
+  },
+  {
+    value: "COMPACT_LEDGER",
+    label: "Compact Ledger",
+    description: "A leaner, monochrome, single-band layout for quick, simple invoices.",
+    image: "/invoice-templates/compact-ledger.png",
+  },
+  {
+    value: "DETAILED",
+    label: "Detailed Breakdown",
+    description: "Surfaces every detail in full - description, linked quote, full itemization.",
+    image: "/invoice-templates/detailed.png",
+  },
+]
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(initialProfile)
@@ -105,20 +120,32 @@ export default function ProfilePage() {
           <Field label="Email" value={profile.business_email || ""} onChange={(value) => updateField("business_email", value)} />
           <Field label="Phone" value={profile.business_phone || profile.display_phone || profile.phone_number || ""} onChange={(value) => updateField("business_phone", value)} />
           <Field label="Brand colour" type="color" value={profile.brand_color || "#b0d226"} onChange={(value) => updateField("brand_color", value)} />
-          <div className="space-y-2 md:col-span-2">
+          <div className="space-y-3 md:col-span-2">
             <Label>Invoice template</Label>
-            <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              value={profile.invoice_template || "STANDARD"}
-              onChange={(event) => updateField("invoice_template", event.target.value)}
-            >
-              <option value="STANDARD">Standard</option>
-              <option value="COMPACT_LEDGER">Compact Ledger</option>
-              <option value="DETAILED">Detailed Breakdown</option>
-            </select>
-            <p className="text-xs text-muted-foreground">
-              {INVOICE_TEMPLATE_DESCRIPTIONS[profile.invoice_template as keyof typeof INVOICE_TEMPLATE_DESCRIPTIONS] || INVOICE_TEMPLATE_DESCRIPTIONS.STANDARD}
-            </p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {INVOICE_TEMPLATE_OPTIONS.map((option) => {
+                const selected = (profile.invoice_template || "STANDARD") === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setProfile({ ...profile, invoice_template: option.value })}
+                    className={`overflow-hidden rounded-2xl border-2 text-left transition ${
+                      selected ? "border-[#b0d226] shadow-md" : "border-transparent hover:border-muted-foreground/20"
+                    }`}
+                  >
+                    <img src={option.image} alt={`${option.label} invoice template preview`} className="w-full border-b bg-muted/40 object-contain" />
+                    <div className="space-y-1 p-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-bold">{option.label}</p>
+                        {selected ? <span className="rounded-full bg-[#b0d226]/20 px-2 py-0.5 text-[10px] font-bold uppercase text-[#5b6b0f]">Selected</span> : null}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{option.description}</p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
           </div>
           <div className="space-y-2 md:col-span-2">
             <Label>Address</Label>
