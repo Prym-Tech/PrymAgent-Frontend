@@ -32,6 +32,7 @@ interface DocumentRow {
   promised_payment_date?: string | null
   reminders_stopped_by_client?: boolean
   has_client_phone?: boolean
+  has_client_email?: boolean
 }
 
 const REMINDER_LABELS: Record<string, string> = {
@@ -146,6 +147,24 @@ export default function DocumentsPage() {
     }
   }
 
+  const emailDocument = async (doc: DocumentRow) => {
+    let clientEmail: string | undefined
+    if (!doc.has_client_email) {
+      const entered = window.prompt(`What's ${doc.client_name || "the client"}'s email?`)
+      if (!entered) return
+      clientEmail = entered
+    }
+    try {
+      const res = await api.post(buildBackendUrl(`/finance/api/dashboard/documents/${doc.type}/${doc.number}/email/`), {
+        client_email: clientEmail,
+      })
+      setMessage(res.data.message || "Emailed to client.")
+      await loadDocuments()
+    } catch (err: any) {
+      alert(err?.response?.data?.error || "Unable to email this document.")
+    }
+  }
+
   const downloadUrl = (doc: DocumentRow) =>
     buildBackendUrl(`/finance/api/dashboard/documents/${doc.type}/${doc.number}/download/`)
 
@@ -230,7 +249,11 @@ export default function DocumentsPage() {
                     {doc.has_client_phone ? (
                       <Button size="sm" variant="outline" onClick={() => copyInvoiceNudgeLink(doc)}>Copy nudge link</Button>
                     ) : null}
+                    <Button size="sm" variant="outline" onClick={() => emailDocument(doc)}>Email to client</Button>
                   </>
+                ) : null}
+                {doc.type === "QUOTE" || doc.type === "RECEIPT" ? (
+                  <Button size="sm" variant="outline" onClick={() => emailDocument(doc)}>Email to client</Button>
                 ) : null}
               </div>
             </CardContent>
